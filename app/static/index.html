@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Torre de Control MRP &amp; Planeamiento Farma | Sólidos y No Sólidos</title>
+  <meta name="description" content="Sistema analítico y predictivo para planeamiento farmacéutico GMP: explosión MRP, activación de Control de Calidad con ML, coberturas y capacidad de planta." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">Rx</div>
+        <div>
+          <h1>Torre de Control MRP &amp; Planeamiento Farmacéutico</h1>
+          <p class="subtitle">Simulación GMP · Abastecimiento, Control de Calidad (ML), Coberturas y Capacidad de Planta</p>
+        </div>
+      </div>
+      <div class="model-status" id="modelStatusBar">
+        <span class="status-chip">ML Calidad ROC-AUC: <strong id="hdrQcAuc">—</strong></span>
+        <span class="status-chip">Forecast MAPE: <strong id="hdrFcMape">—</strong></span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- What-If Simulation Control Bar -->
+    <section class="sim-panel" aria-label="Simulador de escenarios What-If">
+      <div class="sim-group">
+        <label for="areaFilter">Área Productiva</label>
+        <div class="segmented" id="areaFilter" role="group" aria-label="Filtro por área">
+          <button type="button" class="seg-btn active" data-area="ALL">Toda la Planta</button>
+          <button type="button" class="seg-btn" data-area="SOLIDOS">Sólidos</button>
+          <button type="button" class="seg-btn" data-area="NO_SOLIDOS">No Sólidos</button>
+        </div>
+      </div>
+
+      <div class="sim-group sim-slider-group">
+        <div class="slider-header">
+          <label for="demandSlider">Variación Demanda</label>
+          <span class="mono-val" id="demandVal">0%</span>
+        </div>
+        <input id="demandSlider" type="range" min="-20" max="40" step="5" value="0" />
+      </div>
+
+      <div class="sim-group sim-slider-group">
+        <div class="slider-header">
+          <label for="qcDelaySlider">Demora Extra Control Calidad</label>
+          <span class="mono-val" id="qcDelayVal">+0 días</span>
+        </div>
+        <input id="qcDelaySlider" type="range" min="0" max="15" step="1" value="0" />
+      </div>
+
+      <div class="sim-group sim-toggle-group">
+        <label class="toggle-label" for="includeQcToggle">
+          <input id="includeQcToggle" type="checkbox" />
+          <span>Incluir Cuarentena CC en Cobertura</span>
+        </label>
+        <button type="button" class="btn-secondary" id="resetSimBtn">Resetear</button>
+      </div>
+    </section>
+
+    <!-- Executive KPI Strip -->
+    <section class="kpi-grid" aria-label="Indicadores clave">
+      <article class="kpi-card">
+        <span class="kpi-label">SKUs Cobertura Crítica (&lt;15d)</span>
+        <strong class="kpi-value danger" id="kpiCriticalSkus">—</strong>
+        <span class="kpi-foot" id="kpiTotalSkus">de — SKUs activos</span>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label">Bloqueados en Fraccionamiento</span>
+        <strong class="kpi-value warn" id="kpiBlockedFracc">—</strong>
+        <span class="kpi-foot">Falta material liberado</span>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label">Lotes CC Alto Riesgo (ML)</span>
+        <strong class="kpi-value danger" id="kpiQcRisk">—</strong>
+        <span class="kpi-foot" id="kpiQuarantineUsd">$— en cuarentena</span>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label">Armado de Órdenes Sugeridas</span>
+        <strong class="kpi-value accent" id="kpiOrdersSuggested">—</strong>
+        <span class="kpi-foot" id="kpiBatchesSuggested">— lotes prod. / — OCs</span>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label">Cumplimiento Objetivo Mensual</span>
+        <strong class="kpi-value success" id="kpiMonthlyComp">—</strong>
+        <span class="kpi-foot">Plan Sólidos + No Sólidos</span>
+      </article>
+    </section>
+
+    <!-- Navigation Tabs mapped to the 4 Modules + SQL -->
+    <nav class="tabs" role="tablist" aria-label="Módulos técnicos">
+      <button type="button" class="tab-btn active" data-tab="tab-coverage" role="tab" aria-selected="true">
+        1. Coberturas &amp; Demanda (Mód. 3)
+      </button>
+      <button type="button" class="tab-btn" data-tab="tab-qc" role="tab" aria-selected="false">
+        2. Compras &amp; Calidad ML (Mód. 2)
+      </button>
+      <button type="button" class="tab-btn" data-tab="tab-mrp" role="tab" aria-selected="false">
+        3. Abastecimiento &amp; Fracc. (Mód. 1)
+      </button>
+      <button type="button" class="tab-btn" data-tab="tab-capacity" role="tab" aria-selected="false">
+        4. Capacidad Sólidos/No Sólidos (Mód. 4)
+      </button>
+      <button type="button" class="tab-btn" data-tab="tab-sql" role="tab" aria-selected="false">
+        5. Explorador SQL
+      </button>
+    </nav>
+
+    <!-- TAB 1: Coberturas & Armado de Órdenes + Forecast -->
+    <section class="tab-panel active" id="tab-coverage">
+      <div class="two-col">
+        <article class="panel">
+          <div class="panel-head">
+            <div>
+              <h2>Días de Cobertura (DOS) por SKU: Liberado vs. Con Cuarentena CC</h2>
+              <p class="panel-sub">Comparación contra umbral de seguridad (15d crítico / 20d objetivo). Hacé clic en un SKU para ver su pronóstico ML.</p>
+            </div>
+          </div>
+          <div id="coverageChart" class="chart-box"></div>
+        </article>
+
+        <article class="panel">
+          <div class="panel-head">
+            <div>
+              <h2 id="forecastTitle">Pronóstico Estacional de Demanda (Ridge + Fourier)</h2>
+              <p class="panel-sub" id="forecastSub">Serie histórica 24 meses + proyección Mes +1</p>
+            </div>
+            <select id="skuForecastSelect" class="select-input" aria-label="Seleccionar SKU"></select>
+          </div>
+          <div id="forecastChart" class="chart-box"></div>
+        </article>
+      </div>
+
+      <article class="panel mt-16">
+        <div class="panel-head">
+          <div>
+            <h2>Matriz de Cobertura, Readiness de Fraccionamiento y Órdenes de Producción Sugeridas</h2>
+            <p class="panel-sub">Stock PT liberado, stock de seguridad estadístico (95% nivel de servicio) y lotes estándar a programar.</p>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table id="skuTable">
+            <thead>
+              <tr>
+                <th>SKU / Producto</th>
+                <th>Área</th>
+                <th>VEN</th>
+                <th class="num">PT Liberado</th>
+                <th class="num">PT Cuarentena</th>
+                <th class="num">Forecast Mes+1</th>
+                <th class="num">Cob. Activa</th>
+                <th class="num">Readiness Fracc.</th>
+                <th>Bloqueo Materiales</th>
+                <th class="num">Lotes Sugeridos</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+
+    <!-- TAB 2: Compras & Control de Calidad ML -->
+    <section class="tab-panel" id="tab-qc">
+      <div class="two-col-asym">
+        <article class="panel">
+          <div class="panel-head">
+            <div>
+              <h2>Cola Priorizada: Activación con Control de Calidad &amp; Compras</h2>
+              <p class="panel-sub">Ranking automático por criticidad sanitaria (VEN), probabilidad de atraso en CC y días de cobertura.</p>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table id="actionQueueTable">
+              <thead>
+                <tr>
+                  <th>Tipo Acción</th>
+                  <th>Ref.</th>
+                  <th>Material</th>
+                  <th>VEN</th>
+                  <th>Cantidad</th>
+                  <th>Riesgo / Estado</th>
+                  <th>Acción Recomendada</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </article>
+
+        <article class="panel">
+          <div class="panel-head">
+            <div>
+              <h2>Modelo Predictivo de Atrasos en CC</h2>
+              <p class="panel-sub">Gradient Boosting Classifier &amp; Regressor sobre 720 ensayos históricos</p>
+            </div>
+          </div>
+          <div class="ml-metric-row" id="mlMetricCards"></div>
+          <h3 class="mini-title">Importancia de Variables (Drivers de Demora)</h3>
+          <div id="featureImportanceChart" class="chart-box-sm"></div>
+        </article>
+      </div>
+
+      <article class="panel mt-16">
+        <div class="panel-head">
+          <div>
+            <h2>Lotes Activos en Cuarentena de Control de Calidad (Scoring ML)</h2>
+            <p class="panel-sub">Estimación individual de probabilidad de desvío de SLA y días remanentes hasta liberación GMP.</p>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table id="qcLotsTable">
+            <thead>
+              <tr>
+                <th>Lote</th>
+                <th>Material</th>
+                <th>Proveedor (Tier)</th>
+                <th>Ensayo CC</th>
+                <th class="num">Cantidad</th>
+                <th class="num">Días en CC / SLA</th>
+                <th class="num">Prob. Atraso ML</th>
+                <th class="num">Días Rem. Est.</th>
+                <th>Riesgo</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+
+    <!-- TAB 3: Abastecimiento, MRP & Fraccionamiento -->
+    <section class="tab-panel" id="tab-mrp">
+      <article class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>Explosión MRP &amp; Estado GMP de Inventario por Material (Unidad de Fraccionamiento)</h2>
+            <p class="panel-sub">Diferencia operativa entre stock disponible real (Liberado + Fraccionado), Cuarentena CC y Bloqueado/Rechazado, incluyendo merma de fraccionamiento.</p>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table id="materialsTable">
+            <thead>
+              <tr>
+                <th>Material</th>
+                <th>Categoría</th>
+                <th>Fracc.</th>
+                <th class="num">Liberado + Fracc.</th>
+                <th class="num">Cuarentena CC</th>
+                <th class="num">Bloqueado</th>
+                <th class="num">Consumo Mes</th>
+                <th class="num">Cob. Lib. (d)</th>
+                <th class="num">OC Abierta</th>
+                <th class="num">OC Sugerida (≥MOQ)</th>
+                <th>Estado</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </article>
+
+      <article class="panel mt-16">
+        <div class="panel-head">
+          <div>
+            <h2>Seguimiento de Requisiciones y Órdenes de Compra Abiertas</h2>
+            <p class="panel-sub">Trazabilidad de ingresos pendientes desde requisición hasta recepción en Control de Calidad.</p>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table id="poTable">
+            <thead>
+              <tr>
+                <th>OC / Req</th>
+                <th>Material</th>
+                <th>Proveedor</th>
+                <th class="num">Cantidad</th>
+                <th>Fecha Orden</th>
+                <th>ETA</th>
+                <th>Estado</th>
+                <th>Prioridad</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+
+    <!-- TAB 4: Capacidad de Planta Sólidos vs No Sólidos -->
+    <section class="tab-panel" id="tab-capacity">
+      <div class="two-col" id="areaCardsRow"></div>
+
+      <article class="panel mt-16">
+        <div class="panel-head">
+          <div>
+            <h2>Utilización Semanal de Líneas (Horas Máquina + Limpieza/Cambio de Formato GMP)</h2>
+            <p class="panel-sub">Las barras en rojo indican sobrecarga o cuello de botella (&ge; 90% de la capacidad efectiva OEE).</p>
+          </div>
+        </div>
+        <div id="capacityChart" class="chart-box"></div>
+      </article>
+
+      <article class="panel mt-16">
+        <div class="panel-head">
+          <div>
+            <h2>Seguimiento Semanal de Prioridades de Producción</h2>
+            <p class="panel-sub">Ordenado por Score de Prioridad Automático (Criticidad VEN + Baja Cobertura + Readiness en Fraccionamiento).</p>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table id="scheduleTable">
+            <thead>
+              <tr>
+                <th>Semana</th>
+                <th>Orden</th>
+                <th>Línea</th>
+                <th>Área</th>
+                <th>SKU / Producto</th>
+                <th class="num">Lotes</th>
+                <th class="num">Unidades</th>
+                <th class="num">Horas</th>
+                <th class="num">Readiness</th>
+                <th class="num">Score Prio.</th>
+                <th>Estado</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+
+    <!-- TAB 5: Explorador SQL -->
+    <section class="tab-panel" id="tab-sql">
+      <article class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>Explorador SQL Analítico (SQLite)</h2>
+            <p class="panel-sub">Consultas CTE y Window Functions listas para ejecutar sobre el modelo relacional farmacéutico.</p>
+          </div>
+        </div>
+        <div class="sql-presets" id="sqlPresetButtons"></div>
+        <textarea id="sqlInput" class="sql-editor" rows="7" spellcheck="false" aria-label="Editor SQL de solo lectura"></textarea>
+        <div class="sql-actions">
+          <button type="button" class="btn-primary" id="runSqlBtn">Ejecutar Consulta (SELECT / WITH)</button>
+          <span class="sql-meta" id="sqlMeta"></span>
+        </div>
+        <div class="table-wrap mt-12">
+          <table id="sqlResultTable">
+            <thead></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <div class="tooltip" id="svgTooltip" role="status" aria-hidden="true"></div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

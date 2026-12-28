@@ -1,0 +1,7 @@
+line_id,line_name,area_type,forma_farmaceutica,weekly_capacity_hours,gmp_cleaning_hours_per_changeover,efficiency_oee
+SOL-COMP-01,Línea Compresión Alta Velocidad 1,Sólidos,Comprimidos,110.0,6.5,0.84
+SOL-REC-02,Línea Recubrimiento & Blíster 2,Sólidos,Comprimidos Recubiertos / Cápsulas,100.0,7.0,0.82
+SOL-SOB-03,Línea Polvos & Sobres Granulados,Sólidos,Sobres / Polvos,80.0,5.0,0.86
+NOSOL-LIQ-01,Línea Líquidos Orales & Jarabes,No Sólidos,Jarabes / Soluciones,95.0,6.0,0.83
+NOSOL-INY-02,Línea Estériles & Inyectables,No Sólidos,Inyectables,85.0,9.0,0.78
+NOSOL-SEM-03,Línea Semisólidos (Cremas & Geles),No Sólidos,Cremas / Geles,75.0,5.5,0.85

@@ -1,0 +1,15 @@
+sku_id,product_name,therapeutic_class,area_type,forma_farmaceutica,line_id,lote_estandar_unid,horas_por_lote,objetivo_mensual_unid,stock_liberado_pt,stock_cuarentena_pt,criticidad_ven,precio_unitario_usd
+SKU-S01,Enalapril 10mg x30 Comp.,Cardiovascular,Sólidos,Comprimidos,SOL-COMP-01,25000,14.0,95000,26000,12000,Vital,4.2
+SKU-S02,Losartán 50mg x30 Comp.,Cardiovascular,Sólidos,Comprimidos,SOL-COMP-01,25000,15.0,110000,19000,25000,Vital,5.1
+SKU-S03,Metformina 850mg x60 Comp.,Metabólico,Sólidos,Comprimidos,SOL-COMP-01,20000,16.0,80000,52000,0,Vital,4.8
+SKU-S04,Amoxicilina + Clavulánico 875mg x14,Antibiótico,Sólidos,Comprimidos Recubiertos,SOL-REC-02,18000,18.0,72000,14000,18000,Vital,9.6
+SKU-S05,Omeprazol 20mg x28 Cáps.,Gastroenterología,Sólidos,Cápsulas,SOL-REC-02,22000,14.5,88000,41000,0,Esencial,5.9
+SKU-S06,Atorvastatina 20mg x30 Comp. Rec.,Cardiovascular,Sólidos,Comprimidos Recubiertos,SOL-REC-02,20000,15.5,65000,38000,10000,Esencial,6.4
+SKU-S07,Paracetamol + Fenilefrina Sobres x10,Respiratorio,Sólidos,Sobres,SOL-SOB-03,30000,12.0,90000,61000,0,Esencial,3.5
+SKU-S08,Sales Rehidratación Oral x10 Sobres,Pediatría,Sólidos,Sobres,SOL-SOB-03,30000,11.0,60000,45000,0,No Esencial,2.9
+SKU-N01,Salbutamol Solución Nebulizar 20ml,Respiratorio,No Sólidos,Soluciones,NOSOL-LIQ-01,12000,13.0,48000,8500,12000,Vital,7.4
+SKU-N02,Ambroxol Jarabe Pediátrico 120ml,Respiratorio,No Sólidos,Jarabes,NOSOL-LIQ-01,15000,14.0,60000,29000,0,Esencial,4.9
+SKU-N03,Ibuprofeno Suspensión 4% 90ml,Analgésico,No Sólidos,Jarabes,NOSOL-LIQ-01,15000,14.5,75000,21000,15000,Esencial,4.6
+SKU-N04,Ceftriaxona 1g Inyectable IV,Antibiótico,No Sólidos,Inyectables,NOSOL-INY-02,8000,20.0,32000,4200,8000,Vital,14.5
+SKU-N05,Dexametasona 4mg/ml Ampollas x5,Corticosteroide,No Sólidos,Inyectables,NOSOL-INY-02,10000,17.0,30000,19500,0,Vital,11.2
+SKU-N06,Betametasona + Gentamicina Crema 30g,Dermatología,No Sólidos,Cremas,NOSOL-SEM-03,14000,12.5,42000,28000,0,No Esencial,5.4
